@@ -13,7 +13,7 @@
   <header class="topbar">
     <div class="top-inner">
       <a class="brand" href="#inicio" aria-label="Tribuna, inicio"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 36 36" fill="none"><path d="M7 25V11l11-5 11 5v14l-11 5z" stroke="currentColor" stroke-width="2.5"/><path d="M7 17h22M18 7v22" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="18" r="5" stroke="currentColor" stroke-width="2"/></svg></span><span>TRIBUNA<small>ANÁLISIS DE FÚTBOL</small></span></a>
-      <nav aria-label="Navegación principal"><a class="active" href="#comparador">Comparador</a><a href="#clasificaciones">Clasificaciones</a></nav>
+      <nav aria-label="Navegación principal"><a class="active" href="#comparador">Comparador</a><a href="#clasificaciones">Clasificaciones</a><a href="#agenda">Agenda</a></nav>
       <button class="settings" id="settings" type="button" aria-label="Información de la fuente de datos" title="Información de la fuente de datos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/><path d="m10 3-.7 2.2-2 .9-2.1-.9-2 3.5 1.8 1.6v2.4l-1.8 1.6 2 3.5 2.1-.9 2 .9L10 20h4l.7-2.2 2-.9 2.1.9 2-3.5-1.8-1.6v-2.4l1.8-1.6-2-3.5-2.1.9-2-.9L14 3z"/></svg></button>
     </div>
   </header>
@@ -39,7 +39,12 @@
       <section class="card"><div class="card-head"><div><div class="kicker">FORMA LOCAL</div><h2>Últimos en casa</h2></div><span class="tag">4 partidos</span></div><div class="table-wrap" id="home-form"></div></section>
       <section class="card"><div class="card-head"><div><div class="kicker">FORMA VISITANTE</div><h2>Últimos fuera</h2></div><span class="tag">4 partidos</span></div><div class="table-wrap" id="away-form"></div></section>
     </div>
-    <footer><span>TRIBUNA · Estadísticas de fútbol</span><span>Fuente de datos en vivo mediante API.SH / <a href="https://www.flashscore.com/" target="_blank" rel="noopener">Flashscore ↗</a></span></footer>
+    <section class="card full agenda" id="agenda">
+      <div class="card-head"><div><div class="kicker">FÚTBOL MUNDIAL</div><h2>Agenda diaria</h2></div><span class="tag" id="agenda-count">Partidos</span></div>
+      <div class="agenda-controls"><label>Fecha (UTC)<select id="agenda-date" aria-label="Fecha de la agenda"></select></label><label>Buscar liga, país o club<input id="agenda-search" type="search" placeholder="Buscar en la agenda"></label></div>
+      <p class="agenda-note" id="agenda-note">Cargando partidos disponibles…</p><div id="agenda-list"></div>
+    </section>
+    <footer><span>TRIBUNA · Estadísticas de fútbol</span><span>Fuente de datos mediante API.SH / <a href="https://www.flashscore.com/" target="_blank" rel="noopener">Flashscore ↗</a></span></footer>
   </main>
   <dialog id="config"><form method="dialog"><div class="dialog-head"><h2>Fuente de datos</h2><button class="close" value="cancel" aria-label="Cerrar">×</button></div><p id="config-status"></p><p>Los datos de Flashscore se publican mediante API.SH en las actualizaciones programadas del sitio. La demostración utiliza resultados sintéticos.</p><div class="dialog-actions"><button id="refresh" type="button" class="primary">Recargar datos publicados</button></div></form></dialog>
   <div id="notice" role="status" aria-live="polite"></div>

@@ -4,7 +4,8 @@
   let data=TribunaDemo(), selected=['demo0','demo1'], timer, busy=false;
   const notify=msg=>{ $('notice').textContent=msg;$('notice').classList.add('show');clearTimeout(timer);timer=setTimeout(()=>$('notice').classList.remove('show'),4000); };
   const teamMap=()=>new Map(data.standings.overall.map(r=>[r.team.id,r.team]));
-  const crest=t=>`<span class="crest" style="--crest:${/^#[0-9a-f]{6}$/i.test(t.color||'')?t.color:'#397958'}" aria-hidden="true">${esc((t.short||t.name.slice(0,3)).slice(0,4))}</span>`;
+  const crest=t=>{const logo=typeof t.logo==='string'&&t.logo.startsWith('https://')?t.logo:'';return `<span class="crest ${logo?'has-logo':''}" style="--crest:${/^#[0-9a-f]{6}$/i.test(t.color||'')?t.color:'#397958'}" aria-hidden="true">${esc((t.short||t.name.slice(0,3)).slice(0,4))}${logo?`<img src="${esc(logo)}" alt="" loading="lazy">`:''}</span>`};
+  document.addEventListener('error',e=>{if(e.target?.tagName==='IMG'&&e.target.parentElement?.classList.contains('crest')){e.target.parentElement.classList.remove('has-logo');e.target.remove();}},true);
   const club=t=>`<span class="club">${crest(t)}<span>${esc(t.name)}</span></span>`;
   const rowClass=id=>id===selected[0]?'selected-home':id===selected[1]?'selected-away':'';
   const fmtDate=d=>{const date=new Date(d);return Number.isNaN(+date)?'—':new Intl.DateTimeFormat('es',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'}).format(date)};
@@ -37,7 +38,7 @@
     $('source').textContent=data.source==='demo'?'Datos de demostración':'Flashscore · '+fmtDate(data.updated);$('source').classList.toggle('connected',data.source!=='demo');
     $('summary').innerHTML=selected.map((id,i)=>{const r=data.standings.overall.find(x=>x.team.id===id);return r?`<article class="team-summary">${crest(r.team)}<div><h3>${esc(r.team.name)}</h3><p>${i===0?'Club local seleccionado':'Club visitante seleccionado'}</p></div><div class="summary-rank">${r.position}º<small>General</small></div></article>`:''}).join('');
     const meetings=sorted(data.history).filter(m=>(m.home.id===selected[0]&&m.away.id===selected[1])||(m.home.id===selected[1]&&m.away.id===selected[0]));
-    $('h2h').innerHTML=table(['Fecha','Local','Resultado','Visitante','Temporada'],meetings.map(m=>`<tr><td class="date">${fmtDate(m.date)}</td><td class="name ${rowClass(m.home.id)}">${club(teams.get(m.home.id)||m.home)}</td><td><span class="score">${m.hs} – ${m.as}</span></td><td class="name away-name ${rowClass(m.away.id)}">${club(teams.get(m.away.id)||m.away)}</td><td>${esc(m.season)}</td></tr>`),'h2h-table');
+    $('h2h').innerHTML=table(['Fecha','Local','Resultado','Visitante','Temporada'],meetings.map(m=>`<tr><td class="date">${fmtDate(m.date)}</td><td class="name ${rowClass(m.home.id)}">${club(m.home)}</td><td><span class="score ${m.hs>m.as?'score-win':m.hs===m.as?'score-draw':'score-loss'}" title="${m.hs>m.as?'Victoria local':m.hs===m.as?'Empate':'Derrota local'}">${m.hs} – ${m.as}</span></td><td class="name away-name ${rowClass(m.away.id)}">${club(m.away)}</td><td>${esc(m.season)}</td></tr>`),'h2h-table');
     standings('overall','overall');standings('home','home-table');standings('away','away-table');
     formTable('overall',5,'form');formTable('home',4,'home-form');formTable('away',4,'away-form');
   }
@@ -60,5 +61,34 @@
   });
   $('settings').onclick=()=>{$('config-status').textContent=data.source==='demo'?'Actualmente se muestran datos de demostración.':'Última actualización publicada: '+fmtDate(data.updated);$('config').showModal()};
   $('refresh').onclick=async()=>{const ok=await connect();if(ok){$('config').close();notify(data.source==='demo'?'No hay datos en vivo publicados todavía.':'Datos publicados recargados.');}};
-  selectors();render();if(location.protocol!=='file:')connect();
+  let agenda=null;
+  const fold=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  function renderAgenda(){
+    if(!agenda)return;
+    const date=$('agenda-date').value,query=fold($('agenda-search').value.trim());
+    const games=(agenda.days[date]||[]).filter(m=>fold([m.league,m.country,m.home.name,m.away.name].join(' ')).includes(query)).sort((a,b)=>Date.parse(a.date)-Date.parse(b.date));
+    $('agenda-count').textContent=games.length+' partidos';
+    $('agenda-note').textContent='Todos los partidos de fútbol disponibles para esta fecha · Horarios UTC · Actualizado '+fmtDate(agenda.updated);
+    if(!games.length){$('agenda-list').innerHTML='<div class="empty">No hay partidos para esta fecha o búsqueda.</div>';return;}
+    const groups=new Map();for(const m of games){const key=m.country+' · '+m.league;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(m);}
+    $('agenda-list').innerHTML=[...groups].map(([label,ms])=>`<section class="agenda-group"><h3>${esc(label)}</h3>${ms.map(m=>{
+      const time=new Intl.DateTimeFormat('es',{hour:'2-digit',minute:'2-digit',timeZone:'UTC'}).format(new Date(m.date));
+      const score=m.hs==null||m.as==null?time:`${m.hs} – ${m.as}`;
+      const status=m.status==='live'?'En juego':m.status==='finished'?'Finalizado':m.status==='scheduled'?'Programado':m.status;
+      const link=m.url&&m.url.startsWith('https://www.flashscore.com/')?`<a href="${esc(m.url)}" target="_blank" rel="noopener" aria-label="Ver partido en Flashscore">↗</a>`:'';
+      return `<div class="agenda-row"><span class="agenda-status">${esc(status)}</span><span class="agenda-home">${club(m.home)}</span><span class="agenda-score">${esc(score)}</span><span class="agenda-away">${club(m.away)}</span>${link}</div>`;
+    }).join('')}</section>`).join('');
+  }
+  async function loadAgenda(){
+    if(location.protocol==='file:'){$('agenda-note').textContent='La agenda requiere la versión publicada.';return;}
+    try{
+      const res=await fetch('./agenda.json',{cache:'no-cache',signal:AbortSignal.timeout(15000)});const next=await res.json();
+      if(!res.ok||!next?.days)throw Error();agenda=next;
+      const dates=Object.keys(agenda.days).sort().reverse();
+      $('agenda-date').innerHTML=dates.map(d=>`<option value="${esc(d)}">${fmtDate(d)}${d===agenda.today?' · Hoy':''}</option>`).join('');
+      $('agenda-date').value=agenda.today;renderAgenda();
+    }catch{$('agenda-note').textContent='Agenda temporalmente no disponible.';}
+  }
+  $('agenda-date').addEventListener('change',renderAgenda);$('agenda-search').addEventListener('input',renderAgenda);
+  selectors();render();if(location.protocol!=='file:')connect();loadAgenda();
 })();

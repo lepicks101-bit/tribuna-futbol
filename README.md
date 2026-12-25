@@ -1,6 +1,6 @@
 # Tribuna
 
-Comparador de fútbol en español con siete tablas, selección de dos clubes y diseño adaptable. La página inicial contiene resultados sintéticos de demostración. La etiqueta superior identifica la fuente y la fecha de actualización.
+Comparador de fútbol en español con siete tablas, selección de dos clubes, escudos y diseño adaptable. La agenda reúne los partidos de fútbol disponibles en el proveedor por fecha y competición. Las comparaciones detalladas corresponden a la liga configurada. La página inicial contiene resultados sintéticos de demostración si aún no hay datos publicados.
 
 ## Vista local
 
@@ -16,7 +16,7 @@ El proyecto está preparado para GitHub Pages en un repositorio público de GitH
 4. Por defecto se detecta LaLiga automáticamente a partir de los resultados del Real Madrid. Las variables `TOURNAMENT_ID`, `STAGE_ID`, `LEAGUE_NAME`, `SEASON_LABEL` y `SEASON_START` son opcionales para configurar otra liga. También puedes cambiar `REFERENCE_TEAM_ID` por el ID de un club de esa liga.
 5. En Actions → Publicar Tribuna, ejecuta **Run workflow**. La dirección publicada aparece en el entorno `github-pages` al terminar.
 
-Si aún no hay clave, el flujo publica la demostración. Si existe una clave y la consulta falla, la publicación se detiene y conserva el sitio anterior. El flujo se ejecuta los martes y viernes a las 08:17 UTC y también al subir cambios a `main`. GitHub puede desactivar tareas programadas en repositorios inactivos.
+Si aún no hay clave, el flujo publica la demostración. Si existe una clave y la consulta falla, la publicación se detiene y conserva el sitio anterior. La agenda se actualiza diariamente a las 08:17 y 20:17 UTC. La clasificación detallada se actualiza los martes y viernes a las 08:17 UTC y al subir cambios a `main` o ejecutar el flujo manualmente. GitHub puede retrasar o desactivar tareas programadas.
 
 ## Configuración avanzada de identificadores
 

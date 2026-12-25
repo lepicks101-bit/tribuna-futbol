@@ -4,7 +4,8 @@ on:
     branches: [main]
   workflow_dispatch:
   schedule:
-    - cron: '17 8 * * 2,5'
+    - cron: '17 8 * * *'
+    - cron: '17 20 * * *'
 permissions:
   contents: read
   pages: write
@@ -23,14 +24,41 @@ jobs:
       REFERENCE_TEAM_ID: ${{ vars.REFERENCE_TEAM_ID || 'W8mj7MDD' }}
       SEASON_LABEL: ${{ vars.SEASON_LABEL }}
       SEASON_START: ${{ vars.SEASON_START }}
+      SITE_BASE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Obtener resultados de Flashscore mediante API.SH
-        if: env.APISH_KEY != ''
+      - name: Planificar actualización
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          if [ "$EVENT" != schedule ] || { [ "$SCHEDULE" = '17 8 * * *' ] && { [ "$(date -u +%u)" = 2 ] || [ "$(date -u +%u)" = 5 ]; }; }; then
+            echo 'league=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'league=false' >> "$GITHUB_OUTPUT"
+          fi
+          if [ "$EVENT" != schedule ] || [ "$SCHEDULE" = '17 8 * * *' ]; then
+            echo 'neighbors=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'neighbors=false' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Recuperar clasificación publicada
+        if: env.APISH_KEY != '' && steps.plan.outputs.league == 'false'
+        run: curl -fsSL "$SITE_BASE_URL/snapshot.json?run=${{ github.run_id }}" -o site/snapshot.json
+      - name: Obtener clasificación de Flashscore mediante API.SH
+        if: env.APISH_KEY != '' && steps.plan.outputs.league == 'true'
         run: node scripts/update.mjs
+      - name: Actualizar agenda mundial
+        if: env.APISH_KEY != ''
+        env:
+          FETCH_NEIGHBORS: ${{ steps.plan.outputs.neighbors }}
+        run: |
+          curl -fsSL "$SITE_BASE_URL/agenda.json?run=${{ github.run_id }}" -o site/agenda.json || echo null > site/agenda.json
+          node scripts/agenda.mjs
       - name: Avisar si faltan credenciales
         if: env.APISH_KEY == ''
         run: echo '::warning::Se publicará la demostración. Configura APISH_KEY y las variables para obtener datos reales.'

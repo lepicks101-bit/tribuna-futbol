@@ -30,7 +30,7 @@ for(const [k,v] of Object.entries({TOURNAMENT_ID,STAGE_ID,LEAGUE_NAME,SEASON_LAB
 }
 if(!/^\d{4}-\d{2}-\d{2}$/.test(SEASON_START)||Number.isNaN(Date.parse(SEASON_START)))throw Error('SEASON_START debe ser una fecha ISO.');
 const cutoff=new Date(SEASON_START+'T00:00:00Z');cutoff.setUTCFullYear(cutoff.getUTCFullYear()-2);
-function team(t){return {id:String(t.id),name:String(t.name),short:String(t.short_name||t.name).slice(0,4)};}
+function team(t){return {id:String(t.id),name:String(t.name),short:String(t.short_name||t.name).slice(0,4),logo:typeof t.logo==='string'&&t.logo.startsWith('https://')?t.logo:''};}
 function normalizeTable(body){
   const rows=body.groups?.[0]?.rows;if(!Array.isArray(rows)||!rows.length)throw Error('Clasificación vacía o formato desconocido.');
   return rows.map(r=>{
