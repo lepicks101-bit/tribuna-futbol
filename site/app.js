@@ -1,0 +1,64 @@
+(() => {
+  const $=id=>document.getElementById(id);
+  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  let data=TribunaDemo(), selected=['demo0','demo1'], timer, busy=false;
+  const notify=msg=>{ $('notice').textContent=msg;$('notice').classList.add('show');clearTimeout(timer);timer=setTimeout(()=>$('notice').classList.remove('show'),4000); };
+  const teamMap=()=>new Map(data.standings.overall.map(r=>[r.team.id,r.team]));
+  const crest=t=>`<span class="crest" style="--crest:${/^#[0-9a-f]{6}$/i.test(t.color||'')?t.color:'#397958'}" aria-hidden="true">${esc((t.short||t.name.slice(0,3)).slice(0,4))}</span>`;
+  const club=t=>`<span class="club">${crest(t)}<span>${esc(t.name)}</span></span>`;
+  const rowClass=id=>id===selected[0]?'selected-home':id===selected[1]?'selected-away':'';
+  const fmtDate=d=>{const date=new Date(d);return Number.isNaN(+date)?'—':new Intl.DateTimeFormat('es',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'}).format(date)};
+  const sorted=arr=>[...arr].sort((a,b)=>new Date(b.date)-new Date(a.date));
+  function result(m,id){const h=m.home.id===id;const a=h?m.hs:m.as,b=h?m.as:m.hs;return a>b?'G':a===b?'E':'P'}
+  function recent(id,type,n){return sorted(data.matches.filter(m=>type==='home'?m.home.id===id:type==='away'?m.away.id===id:m.home.id===id||m.away.id===id)).slice(0,n).reverse().map(m=>result(m,id))}
+  const badges=rs=>`<span class="results">${rs.map(r=>`<i class="result ${r==='G'?'win':r==='E'?'draw':'loss'}">${r}</i>`).join('')}${rs.length===0?'—':''}</span>`;
+  const table=(headers,rows,cls='')=>rows.length?`<table class="${cls}"><thead><tr>${headers.map((h,i)=>`<th scope="col"${h==='Club'?' class="name"':''}>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`:'<div class="empty">No hay datos disponibles.</div>';
+  function selectors(){
+    const teams=[...teamMap().values()].sort((a,b)=>a.name.localeCompare(b.name,'es'));
+    if(!teams.some(t=>t.id===selected[0]))selected[0]=teams[0]?.id;
+    if(!teams.some(t=>t.id===selected[1])||selected[0]===selected[1])selected[1]=teams.find(t=>t.id!==selected[0])?.id;
+    for(const [i,id] of ['home','away'].entries()){
+      $(id).innerHTML=teams.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('');$(id).value=selected[i]||'';
+    }
+  }
+  function standings(type,target){
+    const rows=data.standings[type].map(r=>`<tr class="${rowClass(r.team.id)}"><td class="rank">${esc(r.position)}</td><td class="name">${club(r.team)}</td><td>${r.played}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.gf-r.ga>0?'+':''}${r.gf-r.ga}</td><td class="points">${r.points}</td></tr>`);
+    $(target).innerHTML=table(['#','Club','PJ','G','E','P','DG','Pts'],rows);
+  }
+  function formTable(type,n,target){
+    const rows=data.standings.overall.map(r=>{
+      const form=recent(r.team.id,type,n),points=form.reduce((s,v)=>s+(v==='G'?3:v==='E'?1:0),0);
+      return {team:r.team,form,points};
+    }).sort((a,b)=>b.points-a.points||b.form.length-a.form.length||a.team.name.localeCompare(b.team.name,'es'));
+    $(target).innerHTML=table(['#','Club','Forma','Pts'],rows.map((r,i)=>`<tr class="${rowClass(r.team.id)}"><td class="rank">${i+1}</td><td class="name">${club(r.team)}</td><td>${badges(r.form)}</td><td class="points">${r.form.length?r.points:'—'}</td></tr>`));
+  }
+  function render(){
+    const teams=teamMap();$('league').textContent=data.league;$('season').textContent='Temporada '+data.season;
+    $('source').textContent=data.source==='demo'?'Datos de demostración':'Flashscore · '+fmtDate(data.updated);$('source').classList.toggle('connected',data.source!=='demo');
+    $('summary').innerHTML=selected.map((id,i)=>{const r=data.standings.overall.find(x=>x.team.id===id);return r?`<article class="team-summary">${crest(r.team)}<div><h3>${esc(r.team.name)}</h3><p>${i===0?'Club local seleccionado':'Club visitante seleccionado'}</p></div><div class="summary-rank">${r.position}º<small>General</small></div></article>`:''}).join('');
+    const meetings=sorted(data.history).filter(m=>(m.home.id===selected[0]&&m.away.id===selected[1])||(m.home.id===selected[1]&&m.away.id===selected[0]));
+    $('h2h').innerHTML=table(['Fecha','Local','Resultado','Visitante','Temporada'],meetings.map(m=>`<tr><td class="date">${fmtDate(m.date)}</td><td class="name ${rowClass(m.home.id)}">${club(teams.get(m.home.id)||m.home)}</td><td><span class="score">${m.hs} – ${m.as}</span></td><td class="name away-name ${rowClass(m.away.id)}">${club(teams.get(m.away.id)||m.away)}</td><td>${esc(m.season)}</td></tr>`),'h2h-table');
+    standings('overall','overall');standings('home','home-table');standings('away','away-table');
+    formTable('overall',5,'form');formTable('home',4,'home-form');formTable('away',4,'away-form');
+  }
+  async function connect(){
+    if(location.protocol==='file:')return true;
+    if(busy)return false;
+    busy=true;$('compare').disabled=true;$('compare').textContent='Cargando…';
+    try{
+      const res=await fetch('./snapshot.json',{cache:'no-cache',signal:AbortSignal.timeout(15000)});const next=await res.json();
+      if(res.ok&&next===null)return true;
+      if(!res.ok||!next?.standings?.overall?.length||!Array.isArray(next.matches)||!Array.isArray(next.history))throw Error('Datos publicados no disponibles.');
+      data=next;selected=[next.standings.overall[0].team.id,next.standings.overall[1]?.team.id];
+      selectors();render();return true;
+    }catch(e){notify('No se pudo conectar. '+(e.message||'Inténtalo de nuevo.'));return false;}
+    finally{busy=false;$('compare').disabled=false;$('compare').textContent='Comparar →';}
+  }
+  $('compare').addEventListener('click',async()=>{
+    const pair=[$('home').value,$('away').value];if(pair[0]===pair[1]){notify('Elige dos clubes diferentes.');return;}
+    selected=pair;render();notify('Comparación actualizada.');
+  });
+  $('settings').onclick=()=>{$('config-status').textContent=data.source==='demo'?'Actualmente se muestran datos de demostración.':'Última actualización publicada: '+fmtDate(data.updated);$('config').showModal()};
+  $('refresh').onclick=async()=>{const ok=await connect();if(ok){$('config').close();notify(data.source==='demo'?'No hay datos en vivo publicados todavía.':'Datos publicados recargados.');}};
+  selectors();render();if(location.protocol!=='file:')connect();
+})();

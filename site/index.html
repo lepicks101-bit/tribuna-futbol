@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102923">
+  <title>Tribuna · Análisis de fútbol</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="demo.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="top-inner">
+      <a class="brand" href="#inicio" aria-label="Tribuna, inicio"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 36 36" fill="none"><path d="M7 25V11l11-5 11 5v14l-11 5z" stroke="currentColor" stroke-width="2.5"/><path d="M7 17h22M18 7v22" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="18" r="5" stroke="currentColor" stroke-width="2"/></svg></span><span>TRIBUNA<small>ANÁLISIS DE FÚTBOL</small></span></a>
+      <nav aria-label="Navegación principal"><a class="active" href="#comparador">Comparador</a><a href="#clasificaciones">Clasificaciones</a></nav>
+      <button class="settings" id="settings" type="button" aria-label="Información de la fuente de datos" title="Información de la fuente de datos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/><path d="m10 3-.7 2.2-2 .9-2.1-.9-2 3.5 1.8 1.6v2.4l-1.8 1.6 2 3.5 2.1-.9 2 .9L10 20h4l.7-2.2 2-.9 2.1.9 2-3.5-1.8-1.6v-2.4l1.8-1.6-2-3.5-2.1.9-2-.9L14 3z"/></svg></button>
+    </div>
+  </header>
+  <main id="inicio" class="shell">
+    <section class="hero" id="comparador">
+      <div class="pitch" aria-hidden="true"><svg viewBox="0 0 460 260" fill="none"><g stroke="currentColor" stroke-width="2"><rect x="28" y="22" width="405" height="216" rx="3"/><path d="M230 22v216M28 75h66v110H28m405-110h-66v110h66M28 102h26v56H28m405-56h-26v56h26"/><circle cx="230" cy="130" r="38"/><circle cx="230" cy="130" r="3" fill="currentColor"/></g></svg></div>
+      <div class="hero-content"><div class="eyebrow"><span class="live-dot"></span> CENTRO DE ESTADÍSTICAS</div><h1>Comparador de clubes</h1><p>Enfrentamientos, clasificación y rendimiento en una sola vista.</p></div>
+      <div class="selector-panel">
+        <label>Club local<select id="home" aria-label="Club local"></select></label>
+        <span class="versus">VS</span>
+        <label>Club visitante<select id="away" aria-label="Club visitante"></select></label>
+        <button class="primary" id="compare" type="button">Comparar <span aria-hidden="true">→</span></button>
+      </div>
+    </section>
+    <div class="statusbar"><div><span class="league-icon" aria-hidden="true">◈</span><strong id="league">LaLiga</strong><span class="divider"></span><span id="season">Temporada 2025/26</span></div><span id="source" class="source">Datos de demostración</span></div>
+    <section class="summary" id="summary" aria-label="Resumen de clubes"></section>
+    <section class="card full" id="h2h-card"><div class="card-head"><div><div class="kicker">HISTORIAL</div><h2>Últimos enfrentamientos</h2></div><span class="tag">3 temporadas</span></div><div class="table-wrap" id="h2h"></div></section>
+    <div id="clasificaciones" class="grid">
+      <section class="card"><div class="card-head"><div><div class="kicker">TEMPORADA</div><h2>Clasificación general</h2></div><span class="tag">General</span></div><div class="table-wrap" id="overall"></div></section>
+      <section class="card"><div class="card-head"><div><div class="kicker">RENDIMIENTO</div><h2>Forma reciente</h2></div><span class="tag">5 partidos</span></div><div class="table-wrap" id="form"></div><div class="legend"><span><i class="result win">G</i> Victoria</span><span><i class="result draw">E</i> Empate</span><span><i class="result loss">P</i> Derrota</span><small>Más reciente al final</small></div></section>
+      <section class="card"><div class="card-head"><div><div class="kicker">LOCAL</div><h2>Clasificación en casa</h2></div><span class="tag">Local</span></div><div class="table-wrap" id="home-table"></div></section>
+      <section class="card"><div class="card-head"><div><div class="kicker">VISITANTE</div><h2>Clasificación fuera</h2></div><span class="tag">Visita</span></div><div class="table-wrap" id="away-table"></div></section>
+      <section class="card"><div class="card-head"><div><div class="kicker">FORMA LOCAL</div><h2>Últimos en casa</h2></div><span class="tag">4 partidos</span></div><div class="table-wrap" id="home-form"></div></section>
+      <section class="card"><div class="card-head"><div><div class="kicker">FORMA VISITANTE</div><h2>Últimos fuera</h2></div><span class="tag">4 partidos</span></div><div class="table-wrap" id="away-form"></div></section>
+    </div>
+    <footer><span>TRIBUNA · Estadísticas de fútbol</span><span>Fuente de datos en vivo mediante API.SH / <a href="https://www.flashscore.com/" target="_blank" rel="noopener">Flashscore ↗</a></span></footer>
+  </main>
+  <dialog id="config"><form method="dialog"><div class="dialog-head"><h2>Fuente de datos</h2><button class="close" value="cancel" aria-label="Cerrar">×</button></div><p id="config-status"></p><p>Los datos de Flashscore se publican mediante API.SH en las actualizaciones programadas del sitio. La demostración utiliza resultados sintéticos.</p><div class="dialog-actions"><button id="refresh" type="button" class="primary">Recargar datos publicados</button></div></form></dialog>
+  <div id="notice" role="status" aria-live="polite"></div>
+</body>
+</html>
