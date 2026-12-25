@@ -4,7 +4,7 @@
   let data=TribunaDemo(), selected=['demo0','demo1'], timer, busy=false, logos=new Map();
   const notify=msg=>{ $('notice').textContent=msg;$('notice').classList.add('show');clearTimeout(timer);timer=setTimeout(()=>$('notice').classList.remove('show'),4000); };
   const apiUrl=String(window.TRIBUNA_API_URL||'').replace(/\/$/,'');
-  const suggestions=new Map(),searchCache=new Map(),searchTimers={};
+  const suggestions=new Map(),searchCache=new Map(),searchTimers={},catalogs=[];
   const teamMap=()=>new Map([...data.standings.overall.map(r=>[r.team.id,r.team]),...(data.comparisonTeams||[]).map(t=>[t.id,t])]);
   const crest=t=>{const candidate=t.logo||logos.get(t.id)||'';const logo=typeof candidate==='string'&&candidate.startsWith('https://')?candidate:'';return `<span class="crest ${logo?'has-logo':''}" style="--crest:${/^#[0-9a-f]{6}$/i.test(t.color||'')?t.color:'#397958'}" aria-hidden="true">${esc((t.short||t.name.slice(0,3)).slice(0,4))}${logo?`<img src="${esc(logo)}" alt="" loading="lazy">`:''}</span>`};
   document.addEventListener('error',e=>{if(e.target?.tagName==='IMG'&&e.target.parentElement?.classList.contains('crest')){e.target.parentElement.classList.remove('has-logo');e.target.remove();}},true);
@@ -17,7 +17,8 @@
   const badges=rs=>`<span class="results">${rs.map(r=>`<i class="result ${r==='G'?'win':r==='E'?'draw':'loss'}">${r}</i>`).join('')}${rs.length===0?'—':''}</span>`;
   const table=(headers,rows,cls='')=>rows.length?`<table class="${cls}"><thead><tr>${headers.map((h,i)=>`<th scope="col"${h==='Club'?' class="name"':''}>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`:'<div class="empty">No hay datos disponibles.</div>';
   function selectors(){
-    const teams=[...teamMap().values()].sort((a,b)=>a.name.localeCompare(b.name,'es'));
+    const allTeams=new Map([...catalogs.flatMap(c=>c.standings.overall.map(r=>[r.team.id,r.team])),...teamMap()]);
+    const teams=[...allTeams.values()].sort((a,b)=>a.name.localeCompare(b.name,'es'));
     if(!teams.some(t=>t.id===selected[0]))selected[0]=teams[0]?.id;
     if(!teams.some(t=>t.id===selected[1])||selected[0]===selected[1])selected[1]=teams.find(t=>t.id!==selected[0])?.id;
     for(const [i,id] of ['home','away'].entries()){
@@ -93,8 +94,11 @@
         for(const m of [...next.matches,...next.history])for(const t of [m.home,m.away])if(t.logo&&!logos.has(t.id))logos.set(t.id,t.logo);
         selectors();
       }else{
-        if(!teamMap().has(h.id)||!teamMap().has(a.id))throw Error('La búsqueda mundial aún no está conectada.');
-        selected=[h.id,a.id];
+        const local=[data,...catalogs].find(c=>c.standings.overall.some(r=>r.team.id===h.id)&&c.standings.overall.some(r=>r.team.id===a.id));
+        if(!local)throw Error('La búsqueda mundial aún no está conectada para estos clubes.');
+        data=local;selected=[h.id,a.id];logos=new Map();
+        for(const m of data.history)for(const t of [m.home,m.away])if(t.logo&&!logos.has(t.id))logos.set(t.id,t.logo);
+        selectors();
       }
       render();notify('Comparación actualizada.');
     }catch(e){notify(e.message||'No se pudo comparar.');}
@@ -130,6 +134,15 @@
       $('agenda-date').value=agenda.today;renderAgenda();
     }catch{$('agenda-note').textContent='Agenda temporalmente no disponible.';}
   }
+  async function loadCatalog(){
+    if(location.protocol==='file:')return;
+    try{
+      const res=await fetch('./peru.json',{cache:'no-cache',signal:AbortSignal.timeout(15000)});const c=await res.json();
+      if(!res.ok||!c?.standings?.overall?.length)return;
+      catalogs.push(c);selectors();
+      const u=c.standings.overall.find(r=>/universitario/i.test(r.team.name));if(u)suggestions.set(fold('Universitario de Deportes'),u.team);
+    }catch{}
+  }
   $('agenda-date').addEventListener('change',renderAgenda);$('agenda-search').addEventListener('input',renderAgenda);
-  selectors();render();if(location.protocol!=='file:')connect();loadAgenda();
+  selectors();render();if(location.protocol!=='file:')connect().then(loadCatalog);loadAgenda();
 })();

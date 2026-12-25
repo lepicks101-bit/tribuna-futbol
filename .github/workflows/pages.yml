@@ -70,6 +70,13 @@ jobs:
       - name: Obtener clasificación de Flashscore mediante API.SH
         if: env.APISH_KEY != '' && steps.plan.outputs.league == 'true'
         run: node scripts/update.mjs
+      - name: Recuperar o crear catálogo de Liga 1 de Perú
+        if: env.APISH_KEY != ''
+        run: |
+          curl -fsSL "$SITE_BASE_URL/peru.json?run=${{ github.run_id }}" -o site/peru.json || echo null > site/peru.json
+          if [ '${{ github.event_name }}' = workflow_dispatch ] || ! node -e 'process.exit(require("./site/peru.json")?.standings?.overall?.length ? 0 : 1)'; then
+            node scripts/peru.mjs || echo '::warning::No se pudo generar el catálogo de Perú.'
+          fi
       - name: Actualizar agenda mundial
         if: env.APISH_KEY != ''
         env:

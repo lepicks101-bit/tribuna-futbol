@@ -69,6 +69,6 @@ const matches=history.filter(m=>m.leagueId===String(TOURNAMENT_ID));
 if(standings.overall.some(r=>r.played>0)&&!matches.length)throw Error('No se encontraron partidos de la temporada actual. Revisa los identificadores.');
 const snapshot={league:LEAGUE_NAME,season:SEASON_LABEL,source:'flashscore',updated:new Date().toISOString(),standings,matches,history};
 await mkdir(path.join(root,'site'),{recursive:true});
-const target=path.join(root,'site','snapshot.json');
+const target=process.env.OUTPUT_FILE||path.join(root,'site','snapshot.json');
 await writeFile(target+'.tmp',JSON.stringify(snapshot));await rename(target+'.tmp',target);
 console.log(`Datos actualizados. ${teams.length} clubes, ${matches.length} partidos de liga y ${history.length} resultados históricos.`);
