@@ -13,12 +13,12 @@ El proyecto está preparado para GitHub Pages en un repositorio público de GitH
 1. Crea un repositorio público y sube **el contenido** de esta carpeta, incluida la carpeta oculta `.github`, a la rama `main`.
 2. En Settings → Pages → Build and deployment, selecciona **GitHub Actions**.
 3. En Settings → Secrets and variables → Actions, crea el secreto `APISH_KEY` con tu clave de API.SH. No la escribas en los archivos públicos.
-4. En la pestaña Variables crea `TOURNAMENT_ID`, `STAGE_ID`, `LEAGUE_NAME`, `SEASON_LABEL` y `SEASON_START`. Los dos identificadores corresponden a la temporada y fase de liga de Flashscore. `SEASON_START` es la fecha de inicio de esa temporada en formato `AAAA-MM-DD`. Ejemplos de etiquetas son `LaLiga` y `2026/27`.
+4. Por defecto se detecta LaLiga automáticamente a partir de los resultados del Real Madrid. Las variables `TOURNAMENT_ID`, `STAGE_ID`, `LEAGUE_NAME`, `SEASON_LABEL` y `SEASON_START` son opcionales para configurar otra liga. También puedes cambiar `REFERENCE_TEAM_ID` por el ID de un club de esa liga.
 5. En Actions → Publicar Tribuna, ejecuta **Run workflow**. La dirección publicada aparece en el entorno `github-pages` al terminar.
 
 Si aún no hay clave, el flujo publica la demostración. Si existe una clave y la consulta falla, la publicación se detiene y conserva el sitio anterior. El flujo se ejecuta los martes y viernes a las 08:17 UTC y también al subir cambios a `main`. GitHub puede desactivar tareas programadas en repositorios inactivos.
 
-## Configurar los identificadores
+## Configuración avanzada de identificadores
 
 API.SH es un proveedor externo de datos de Flashscore. Flashscore no ofrece una API pública oficial según el proveedor. Consulta la documentación y condiciones de uso antes de publicar datos. En el endpoint `search` busca un club o torneo, y en `match` consulta un partido reciente de liga. En su objeto `tournament`, copia `tournament_id` y `stage_id`. Usa la fase principal de liga. La documentación describe los parámetros y la clave.
 
@@ -27,7 +27,7 @@ API.SH es un proveedor externo de datos de Flashscore. Flashscore no ofrece una 
 - [Resultados por club](https://api.sh/docs/flashscore-team-results)
 - [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages)
 
-Al empezar una temporada nueva, actualiza los identificadores, la etiqueta y la fecha de inicio. Para una liga de año natural usa una etiqueta como `2026` y la fecha de inicio correspondiente.
+La detección automática presupone una temporada europea que comienza en julio. Para una liga de año natural o para fijar una fase concreta, configura los identificadores, la etiqueta y la fecha de inicio en formato `AAAA-MM-DD`.
 
 ## Datos y cálculo
 

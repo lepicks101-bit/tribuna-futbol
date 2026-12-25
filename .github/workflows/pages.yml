@@ -19,7 +19,8 @@ jobs:
       APISH_KEY: ${{ secrets.APISH_KEY }}
       TOURNAMENT_ID: ${{ vars.TOURNAMENT_ID }}
       STAGE_ID: ${{ vars.STAGE_ID }}
-      LEAGUE_NAME: ${{ vars.LEAGUE_NAME }}
+      LEAGUE_NAME: ${{ vars.LEAGUE_NAME || 'LaLiga' }}
+      REFERENCE_TEAM_ID: ${{ vars.REFERENCE_TEAM_ID || 'W8mj7MDD' }}
       SEASON_LABEL: ${{ vars.SEASON_LABEL }}
       SEASON_START: ${{ vars.SEASON_START }}
     steps:

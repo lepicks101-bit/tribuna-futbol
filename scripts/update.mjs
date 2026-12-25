@@ -3,12 +3,9 @@ import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
-const {APISH_KEY,TOURNAMENT_ID,STAGE_ID,LEAGUE_NAME,SEASON_LABEL,SEASON_START}=process.env;
-for(const [k,v] of Object.entries({APISH_KEY,TOURNAMENT_ID,STAGE_ID,LEAGUE_NAME,SEASON_LABEL,SEASON_START})){
-  if(!v)throw Error(`Falta configurar ${k}`);
-}
-if(!/^\d{4}-\d{2}-\d{2}$/.test(SEASON_START)||Number.isNaN(Date.parse(SEASON_START)))throw Error('SEASON_START debe ser una fecha ISO.');
-const cutoff=new Date(SEASON_START+'T00:00:00Z');cutoff.setUTCFullYear(cutoff.getUTCFullYear()-2);
+const {APISH_KEY}=process.env;
+if(!APISH_KEY)throw Error('Falta configurar APISH_KEY.');
+let {TOURNAMENT_ID,STAGE_ID,LEAGUE_NAME,SEASON_LABEL,SEASON_START}=process.env;
 const base='https://api.api.sh/flashscore/v1/';
 async function api(route,params){
   const url=new URL(route,base);for(const [k,v] of Object.entries(params))url.searchParams.set(k,v);
@@ -16,6 +13,23 @@ async function api(route,params){
   if(!response.ok)throw Error(`API.SH: ${route} devolvió HTTP ${response.status}`);
   const body=await response.json();if(body.success===false)throw Error(`API.SH: error en ${route}`);return body;
 }
+// Si no se indican identificadores, localizar la liga a partir de un club de referencia.
+if(!TOURNAMENT_ID||!STAGE_ID){
+  const reference=process.env.REFERENCE_TEAM_ID||'W8mj7MDD';
+  const wanted=LEAGUE_NAME||'LaLiga';
+  const result=await api('team/results',{team_id:reference,page:'0'});
+  const match=result.matches?.find(m=>m.tournament?.league?.toLowerCase()===wanted.toLowerCase()&&m.tournament?.tournament_id&&m.tournament?.stage_id);
+  if(!match)throw Error(`No se encontró ${wanted} para el club de referencia. Configura TOURNAMENT_ID y STAGE_ID manualmente.`);
+  TOURNAMENT_ID=match.tournament.tournament_id;STAGE_ID=match.tournament.stage_id;LEAGUE_NAME=wanted;
+  const date=new Date(match.start_time);if(Number.isNaN(+date))throw Error('Fecha de temporada no válida.');
+  const year=date.getUTCFullYear()-(date.getUTCMonth()<6?1:0);
+  SEASON_START=SEASON_START||`${year}-07-01`;SEASON_LABEL=SEASON_LABEL||`${year}/${String(year+1).slice(-2)}`;
+}
+for(const [k,v] of Object.entries({TOURNAMENT_ID,STAGE_ID,LEAGUE_NAME,SEASON_LABEL,SEASON_START})){
+  if(!v)throw Error(`Falta configurar ${k}`);
+}
+if(!/^\d{4}-\d{2}-\d{2}$/.test(SEASON_START)||Number.isNaN(Date.parse(SEASON_START)))throw Error('SEASON_START debe ser una fecha ISO.');
+const cutoff=new Date(SEASON_START+'T00:00:00Z');cutoff.setUTCFullYear(cutoff.getUTCFullYear()-2);
 function team(t){return {id:String(t.id),name:String(t.name),short:String(t.short_name||t.name).slice(0,4)};}
 function normalizeTable(body){
   const rows=body.groups?.[0]?.rows;if(!Array.isArray(rows)||!rows.length)throw Error('Clasificación vacía o formato desconocido.');
