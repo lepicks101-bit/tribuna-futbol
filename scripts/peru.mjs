@@ -5,9 +5,9 @@ async function api(route,params){
   const u=new URL(route,'https://api.api.sh/flashscore/v1/');for(const [k,v] of Object.entries(params))u.searchParams.set(k,v);
   const r=await fetch(u,{headers:{'x-api-key':key},signal:AbortSignal.timeout(120000)});if(!r.ok)throw Error(`API.SH HTTP ${r.status}`);return r.json();
 }
-const found=await api('search',{q:'Universitario de Deportes',type:'teams',sport:'football'});
+const found=await api('search',{q:'Universitario',type:'teams',sport:'football'});
 const club=(found.results||[]).find(t=>t.type==='Team'&&/per[uú]/i.test(t.country)&&/universitario/i.test(t.name)&&!/women|femen|u20|reserve/i.test(t.name));
-if(!club)throw Error('No se encontró Universitario de Perú.');
+if(!club){console.log('Resultados de búsqueda:',JSON.stringify((found.results||[]).map(t=>({name:t.name,country:t.country,type:t.type})).slice(0,25)));throw Error('No se encontró Universitario de Perú.');}
 const r=await api('team/results',{team_id:club.id,page:'0'});
 const match=(r.matches||[]).find(m=>/per[uú]/i.test(m.tournament?.country||'')&&/liga 1|primera divisi[oó]n/i.test(m.tournament?.league||'')&&m.tournament?.stage_id);
 if(!match)throw Error('No se encontró la Liga 1 de Perú.');
