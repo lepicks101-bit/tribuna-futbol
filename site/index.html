@@ -7,6 +7,7 @@
   <title>Tribuna · Análisis de fútbol</title>
   <link rel="stylesheet" href="styles.css">
   <script defer src="demo.js"></script>
+  <script defer src="config.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -22,13 +23,14 @@
       <div class="pitch" aria-hidden="true"><svg viewBox="0 0 460 260" fill="none"><g stroke="currentColor" stroke-width="2"><rect x="28" y="22" width="405" height="216" rx="3"/><path d="M230 22v216M28 75h66v110H28m405-110h-66v110h66M28 102h26v56H28m405-56h-26v56h26"/><circle cx="230" cy="130" r="38"/><circle cx="230" cy="130" r="3" fill="currentColor"/></g></svg></div>
       <div class="hero-content"><div class="eyebrow"><span class="live-dot"></span> CENTRO DE ESTADÍSTICAS</div><h1>Comparador de clubes</h1><p>Enfrentamientos, clasificación y rendimiento en una sola vista.</p></div>
       <div class="selector-panel">
-        <label>Club local<select id="home" aria-label="Club local"></select></label>
+        <label>Club local<input id="home" list="home-options" autocomplete="off" placeholder="Buscar club local" aria-label="Club local"><datalist id="home-options"></datalist></label>
         <span class="versus">VS</span>
-        <label>Club visitante<select id="away" aria-label="Club visitante"></select></label>
+        <label>Club visitante<input id="away" list="away-options" autocomplete="off" placeholder="Buscar club visitante" aria-label="Club visitante"><datalist id="away-options"></datalist></label>
         <button class="primary" id="compare" type="button">Comparar <span aria-hidden="true">→</span></button>
       </div>
     </section>
     <div class="statusbar"><div><span class="league-icon" aria-hidden="true">◈</span><strong id="league">LaLiga</strong><span class="divider"></span><span id="season">Temporada 2025/26</span></div><span id="source" class="source">Datos de demostración</span></div>
+    <p id="comparison-note" class="agenda-note" role="status"></p>
     <section class="summary" id="summary" aria-label="Resumen de clubes"></section>
     <section class="card full" id="h2h-card"><div class="card-head"><div><div class="kicker">HISTORIAL</div><h2>Últimos enfrentamientos</h2></div><span class="tag">3 temporadas</span></div><div class="table-wrap" id="h2h"></div></section>
     <div id="clasificaciones" class="grid">

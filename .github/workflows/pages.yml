@@ -25,18 +25,36 @@ jobs:
       SEASON_LABEL: ${{ vars.SEASON_LABEL }}
       SEASON_START: ${{ vars.SEASON_START }}
       SITE_BASE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Publicar buscador mundial
+        id: worker
+        if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != '' && env.APISH_KEY != ''
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: worker
+          command: deploy
+          secrets: |
+            APISH_KEY
+      - name: Conectar buscador a la página
+        if: steps.worker.outputs.deployment-url != ''
+        env:
+          WORKER_URL: ${{ steps.worker.outputs.deployment-url }}
+        run: node scripts/configure.mjs
       - name: Planificar actualización
         id: plan
         env:
           EVENT: ${{ github.event_name }}
           SCHEDULE: ${{ github.event.schedule }}
         run: |
-          if [ "$EVENT" != schedule ] || { [ "$SCHEDULE" = '17 8 * * *' ] && { [ "$(date -u +%u)" = 2 ] || [ "$(date -u +%u)" = 5 ]; }; }; then
+          if [ "$EVENT" = workflow_dispatch ] || { [ "$EVENT" = schedule ] && [ "$SCHEDULE" = '17 8 * * *' ] && { [ "$(date -u +%u)" = 2 ] || [ "$(date -u +%u)" = 5 ]; }; }; then
             echo 'league=true' >> "$GITHUB_OUTPUT"
           else
             echo 'league=false' >> "$GITHUB_OUTPUT"

@@ -3,7 +3,9 @@
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   let data=TribunaDemo(), selected=['demo0','demo1'], timer, busy=false, logos=new Map();
   const notify=msg=>{ $('notice').textContent=msg;$('notice').classList.add('show');clearTimeout(timer);timer=setTimeout(()=>$('notice').classList.remove('show'),4000); };
-  const teamMap=()=>new Map(data.standings.overall.map(r=>[r.team.id,r.team]));
+  const apiUrl=String(window.TRIBUNA_API_URL||'').replace(/\/$/,'');
+  const suggestions=new Map(),searchCache=new Map(),searchTimers={};
+  const teamMap=()=>new Map([...data.standings.overall.map(r=>[r.team.id,r.team]),...(data.comparisonTeams||[]).map(t=>[t.id,t])]);
   const crest=t=>{const candidate=t.logo||logos.get(t.id)||'';const logo=typeof candidate==='string'&&candidate.startsWith('https://')?candidate:'';return `<span class="crest ${logo?'has-logo':''}" style="--crest:${/^#[0-9a-f]{6}$/i.test(t.color||'')?t.color:'#397958'}" aria-hidden="true">${esc((t.short||t.name.slice(0,3)).slice(0,4))}${logo?`<img src="${esc(logo)}" alt="" loading="lazy">`:''}</span>`};
   document.addEventListener('error',e=>{if(e.target?.tagName==='IMG'&&e.target.parentElement?.classList.contains('crest')){e.target.parentElement.classList.remove('has-logo');e.target.remove();}},true);
   const club=t=>`<span class="club">${crest(t)}<span>${esc(t.name)}</span></span>`;
@@ -19,7 +21,9 @@
     if(!teams.some(t=>t.id===selected[0]))selected[0]=teams[0]?.id;
     if(!teams.some(t=>t.id===selected[1])||selected[0]===selected[1])selected[1]=teams.find(t=>t.id!==selected[0])?.id;
     for(const [i,id] of ['home','away'].entries()){
-      $(id).innerHTML=teams.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('');$(id).value=selected[i]||'';
+      const t=teams.find(t=>t.id===selected[i]);$(id).value=t?.name||'';
+      $(id+'-options').innerHTML=teams.map(t=>`<option value="${esc(t.name)}"></option>`).join('');
+      for(const t of teams)suggestions.set(fold(t.name),t);
     }
   }
   function standings(type,target){
@@ -36,7 +40,8 @@
   function render(){
     const teams=teamMap();$('league').textContent=data.league;$('season').textContent='Temporada '+data.season;
     $('source').textContent=data.source==='demo'?'Datos de demostración':'Flashscore · '+fmtDate(data.updated);$('source').classList.toggle('connected',data.source!=='demo');
-    $('summary').innerHTML=selected.map((id,i)=>{const r=data.standings.overall.find(x=>x.team.id===id);return r?`<article class="team-summary">${crest(r.team)}<div><h3>${esc(r.team.name)}</h3><p>${i===0?'Club local seleccionado':'Club visitante seleccionado'}</p></div><div class="summary-rank">${r.position}º<small>General</small></div></article>`:''}).join('');
+    $('comparison-note').textContent=data.comparisonNote||'';
+    $('summary').innerHTML=selected.map((id,i)=>{const r=data.standings.overall.find(x=>x.team.id===id),t=teams.get(id);return t?`<article class="team-summary">${crest(t)}<div><h3>${esc(t.name)}</h3><p>${i===0?'Club local seleccionado':'Club visitante seleccionado'}</p></div><div class="summary-rank">${r?r.position+'º':'—'}<small>General</small></div></article>`:''}).join('');
     const meetings=sorted(data.history).filter(m=>(m.home.id===selected[0]&&m.away.id===selected[1])||(m.home.id===selected[1]&&m.away.id===selected[0]));
     $('h2h').innerHTML=table(['Fecha','Local','Resultado','Visitante','Temporada'],meetings.map(m=>`<tr><td class="date">${fmtDate(m.date)}</td><td class="name ${rowClass(m.home.id)}">${club(m.home)}</td><td><span class="score ${m.hs>m.as?'score-win':m.hs===m.as?'score-draw':'score-loss'}" title="${m.hs>m.as?'Victoria local':m.hs===m.as?'Empate':'Derrota local'}">${m.hs} – ${m.as}</span></td><td class="name away-name ${rowClass(m.away.id)}">${club(m.away)}</td><td>${esc(m.season)}</td></tr>`),'h2h-table');
     standings('overall','overall');standings('home','home-table');standings('away','away-table');
@@ -57,9 +62,43 @@
     }catch(e){notify('No se pudo conectar. '+(e.message||'Inténtalo de nuevo.'));return false;}
     finally{busy=false;$('compare').disabled=false;$('compare').textContent='Comparar →';}
   }
+  async function searchTeams(q){
+    const key=fold(q);if(searchCache.has(key))return searchCache.get(key);
+    const res=await fetch(apiUrl+'/search?q='+encodeURIComponent(q),{signal:AbortSignal.timeout(30000)});const body=await res.json();
+    if(!res.ok)throw Error(body.error||'No se pudo buscar el club.');
+    const teams=body.teams||[];searchCache.set(key,teams);
+    for(const t of teams){suggestions.set(fold(t.name+' · '+t.country),t);if(!suggestions.has(fold(t.name)))suggestions.set(fold(t.name),t);}
+    return teams;
+  }
+  for(const id of ['home','away'])$(id).addEventListener('input',()=>{
+    clearTimeout(searchTimers[id]);const q=$(id).value.trim();if(!apiUrl||q.length<3)return;
+    searchTimers[id]=setTimeout(async()=>{try{const teams=await searchTeams(q);if($(id).value.trim()!==q)return;
+      $(id+'-options').innerHTML=teams.map(t=>`<option value="${esc(t.name+' · '+t.country)}"></option>`).join('');
+    }catch{ /* La búsqueda se puede reintentar al comparar. */ }},450);
+  });
+  async function resolveTeam(value){
+    const key=fold(value.trim());if(suggestions.has(key))return suggestions.get(key);
+    if(apiUrl&&value.trim().length>=3){const teams=await searchTeams(value.trim());const exact=teams.filter(t=>fold(t.name)===key);if(exact.length===1)return exact[0];}
+    throw Error('Selecciona un club de las sugerencias.');
+  }
   $('compare').addEventListener('click',async()=>{
-    const pair=[$('home').value,$('away').value];if(pair[0]===pair[1]){notify('Elige dos clubes diferentes.');return;}
-    selected=pair;render();notify('Comparación actualizada.');
+    if(busy)return;busy=true;$('compare').disabled=true;$('compare').textContent='Buscando…';
+    try{
+      const [h,a]=await Promise.all([resolveTeam($('home').value),resolveTeam($('away').value)]);
+      if(h.id===a.id)throw Error('Elige dos clubes diferentes.');
+      if(apiUrl){
+        const res=await fetch(apiUrl+'/compare?home='+encodeURIComponent(h.id)+'&away='+encodeURIComponent(a.id),{signal:AbortSignal.timeout(120000)});const next=await res.json();
+        if(!res.ok||!next.standings?.overall?.length)throw Error(next.error||'Comparación no disponible.');
+        data=next;selected=[h.id,a.id];logos=new Map();
+        for(const m of [...next.matches,...next.history])for(const t of [m.home,m.away])if(t.logo&&!logos.has(t.id))logos.set(t.id,t.logo);
+        selectors();
+      }else{
+        if(!teamMap().has(h.id)||!teamMap().has(a.id))throw Error('La búsqueda mundial aún no está conectada.');
+        selected=[h.id,a.id];
+      }
+      render();notify('Comparación actualizada.');
+    }catch(e){notify(e.message||'No se pudo comparar.');}
+    finally{busy=false;$('compare').disabled=false;$('compare').textContent='Comparar →';}
   });
   $('settings').onclick=()=>{$('config-status').textContent=data.source==='demo'?'Actualmente se muestran datos de demostración.':'Última actualización publicada: '+fmtDate(data.updated);$('config').showModal()};
   $('refresh').onclick=async()=>{const ok=await connect();if(ok){$('config').close();notify(data.source==='demo'?'No hay datos en vivo publicados todavía.':'Datos publicados recargados.');}};

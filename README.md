@@ -1,5 +1,16 @@
 # Tribuna
 
+## Búsqueda mundial de clubes
+
+El buscador usa `worker/src.mjs` para consultar API.SH al elegir clubes de cualquier liga. Al comparar, recupera la última liga compartida disponible y el historial de enfrentamientos de tres temporadas. Si no comparten liga, muestra la clasificación del club local y avisa de ello. La cobertura depende de los datos del proveedor.
+
+Para activar el servicio en Cloudflare Workers Free, añade los secretos de repositorio `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID` en GitHub Actions. El flujo usa el secreto existente `APISH_KEY`, despliega el Worker y conecta la página automáticamente. La documentación oficial de Cloudflare explica cómo crear el token limitado a Workers y localizar el ID de cuenta. Requiere una cuenta de Cloudflare. Sin esos secretos solo se pueden comparar clubes de la clasificación publicada.
+
+- [Despliegue de Workers desde GitHub Actions](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/)
+- [Límites del plan gratuito](https://developers.cloudflare.com/workers/platform/pricing/)
+
+Las búsquedas y comparaciones consumen créditos de API.SH. Las respuestas se almacenan temporalmente en caché para reducir las consultas repetidas.
+
 Comparador de fútbol en español con siete tablas, selección de dos clubes, escudos y diseño adaptable. La agenda reúne los partidos de fútbol disponibles en el proveedor por fecha y competición. Las comparaciones detalladas corresponden a la liga configurada. La página inicial contiene resultados sintéticos de demostración si aún no hay datos publicados.
 
 ## Vista local
