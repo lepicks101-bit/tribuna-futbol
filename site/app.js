@@ -1,10 +1,10 @@
 (() => {
   const $=id=>document.getElementById(id);
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  let data=TribunaDemo(), selected=['demo0','demo1'], timer, busy=false;
+  let data=TribunaDemo(), selected=['demo0','demo1'], timer, busy=false, logos=new Map();
   const notify=msg=>{ $('notice').textContent=msg;$('notice').classList.add('show');clearTimeout(timer);timer=setTimeout(()=>$('notice').classList.remove('show'),4000); };
   const teamMap=()=>new Map(data.standings.overall.map(r=>[r.team.id,r.team]));
-  const crest=t=>{const logo=typeof t.logo==='string'&&t.logo.startsWith('https://')?t.logo:'';return `<span class="crest ${logo?'has-logo':''}" style="--crest:${/^#[0-9a-f]{6}$/i.test(t.color||'')?t.color:'#397958'}" aria-hidden="true">${esc((t.short||t.name.slice(0,3)).slice(0,4))}${logo?`<img src="${esc(logo)}" alt="" loading="lazy">`:''}</span>`};
+  const crest=t=>{const candidate=t.logo||logos.get(t.id)||'';const logo=typeof candidate==='string'&&candidate.startsWith('https://')?candidate:'';return `<span class="crest ${logo?'has-logo':''}" style="--crest:${/^#[0-9a-f]{6}$/i.test(t.color||'')?t.color:'#397958'}" aria-hidden="true">${esc((t.short||t.name.slice(0,3)).slice(0,4))}${logo?`<img src="${esc(logo)}" alt="" loading="lazy">`:''}</span>`};
   document.addEventListener('error',e=>{if(e.target?.tagName==='IMG'&&e.target.parentElement?.classList.contains('crest')){e.target.parentElement.classList.remove('has-logo');e.target.remove();}},true);
   const club=t=>`<span class="club">${crest(t)}<span>${esc(t.name)}</span></span>`;
   const rowClass=id=>id===selected[0]?'selected-home':id===selected[1]?'selected-away':'';
@@ -50,7 +50,9 @@
       const res=await fetch('./snapshot.json',{cache:'no-cache',signal:AbortSignal.timeout(15000)});const next=await res.json();
       if(res.ok&&next===null)return true;
       if(!res.ok||!next?.standings?.overall?.length||!Array.isArray(next.matches)||!Array.isArray(next.history))throw Error('Datos publicados no disponibles.');
-      data=next;selected=[next.standings.overall[0].team.id,next.standings.overall[1]?.team.id];
+      data=next;logos=new Map();
+      for(const m of [...next.matches,...next.history])for(const t of [m.home,m.away])if(t.logo&&!logos.has(t.id))logos.set(t.id,t.logo);
+      selected=[next.standings.overall[0].team.id,next.standings.overall[1]?.team.id];
       selectors();render();return true;
     }catch(e){notify('No se pudo conectar. '+(e.message||'Inténtalo de nuevo.'));return false;}
     finally{busy=false;$('compare').disabled=false;$('compare').textContent='Comparar →';}
